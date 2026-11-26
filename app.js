@@ -140,17 +140,59 @@ if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   addEventListener("resize", sincronizarVideo);
   video.src = "assets/anoitecer.mp4";
 }
+const cuponsCadastrados = new Map([["UBUNTU10", 10]]);
 const reserva = document.querySelector("#reserva-form");
 if (reserva) {
+  addEventListener("hashchange", () => location.reload());
+  iniciarReserva(reserva);
+}
+
+function iniciarReserva(reserva) {
   const roteiro = reserva.elements.namedItem("roteiro");
+  const parametrosReserva = new URLSearchParams(location.hash.slice(1));
+  const selecionado = parametrosReserva.get("roteiro");
+  const opcao = [...roteiro.options].find(item => selecionado && item.value === selecionado);
+  if (!opcao || opcao.disabled || opcao.dataset.vagas === "0") {
+    if (selecionado) {
+      const aviso = document.querySelector("#reserva-sem-roteiro");
+      aviso.querySelector("h2").textContent = opcao?.dataset.vagas === "0" && !opcao.disabled ? "Viagem esgotada" : "Viagem indisponível";
+      aviso.querySelector("p").textContent = "Selecione outra viagem no catálogo para continuar.";
+    }
+    return;
+  }
+  roteiro.replaceChildren(opcao);
+  roteiro.value = opcao.value;
+  document.querySelector("#reserva-sem-roteiro").hidden = true;
+  document.querySelector("#reserva-conteudo").hidden = false;
   const passageiros = reserva.elements.namedItem("passageiros");
-  const pagamento = reserva.elements.namedItem("pagamento");
-  const formas = new Map([["pix", "Pix"], ["cartao", "Cartão"]]);
+  const seletorQuantidade = document.querySelector("#reserva-quantidade-select");
+  const quantidadeManual = document.querySelector("#reserva-quantidade-manual");
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const limite = Number(opcao.dataset.vagas) || Infinity;
+  const exibidas = Math.min(limite, 10);
+  for (let quantidade = 2; quantidade <= exibidas; quantidade++) {
+    seletorQuantidade.add(new Option(quantidade + " pessoas", String(quantidade)));
+  }
+  if (limite > exibidas) seletorQuantidade.add(new Option("Outra quantidade", "outra"));
+  const precoUnitario = opcao.dataset.precoCentavos;
+  document.querySelector("#reserva-preco-unitario").textContent = precoUnitario
+    ? moeda.format(Number(precoUnitario) / 100) + " por pessoa"
+    : "Valor por pessoa sob consulta";
+
+  seletorQuantidade.addEventListener("change", () => {
+    const manual = seletorQuantidade.value === "outra";
+    quantidadeManual.hidden = !manual;
+    if (manual) passageiros.focus();
+    else passageiros.value = seletorQuantidade.value;
+    atualizarResumo();
+  });
+
+
   const cupom = reserva.elements.namedItem("cupom");
   const cupomStatus = document.querySelector("#cupom-status");
   const resumoCupom = document.querySelector("#resumo-cupom");
   const codigoResumo = document.querySelector("#reserva-cupom-codigo");
-  const cuponsCadastrados = new Map([["UBUNTU10", 10]]);
+
   let codigoCupom = "";
 
   cupom.addEventListener("input", () => {
@@ -177,11 +219,7 @@ if (reserva) {
       : "Cupom incluído na solicitação. Validação pendente.";
   });
 
-  const selecionado = new URLSearchParams(location.hash.slice(1)).get("roteiro");
-  const opcaoSelecionada = [...roteiro.options].find(opcao => opcao.value === selecionado);
-  if (opcaoSelecionada?.disabled) {
-    document.querySelector("#reserva-aviso").textContent = "O roteiro escolhido está indisponível. Selecione outra viagem para continuar.";
-  } else if (opcaoSelecionada) roteiro.value = selecionado;
+
 
   function atualizarResumo() {
     const opcao = roteiro.selectedOptions[0];
@@ -193,11 +231,11 @@ if (reserva) {
     document.querySelector("#reserva-vagas").textContent = vagas || "Sob consulta";
     const desconto = cuponsCadastrados.get(codigoCupom) ?? 0;
     const total = Math.round(Number(precoCentavos) * Number(passageiros.value) * (100 - desconto) / 100);
-    document.querySelector("#reserva-total").textContent = precoCentavos && passageiros.validity.valid
-      ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(total / 100)
-      : "Sob consulta";
+    const totalFormatado = precoCentavos && passageiros.validity.valid ? moeda.format(total / 100) : "";
+    document.querySelector("#reserva-total").textContent = totalFormatado || "Sob consulta";
+    document.querySelector("#reserva-total-botao").textContent = totalFormatado || "Valor sob consulta";
     document.querySelector("#reserva-passageiros").textContent = passageiros.validity.valid ? passageiros.value : "—";
-    document.querySelector("#reserva-pagamento").textContent = formas.get(pagamento.value) ?? "A combinar";
+
   }
 
   reserva.addEventListener("input", atualizarResumo);
@@ -205,22 +243,21 @@ if (reserva) {
   reserva.addEventListener("submit", evento => {
     evento.preventDefault();
     if (!reserva.reportValidity() || roteiro.selectedOptions[0]?.disabled) return;
-    const destino = roteiro.selectedOptions[0].textContent;
-    const quantidade = Number(passageiros.value);
-    const grupo = quantidade === 1 ? "1 passageiro" : quantidade + " passageiros";
-    const forma = formas.get(pagamento.value);
-    const data = roteiro.selectedOptions[0].dataset.data;
-    const pedido = "Olá! Gostaria de solicitar uma reserva para " + destino + (data ? " em " + data : "") + ", para " + grupo + ".";
-    const pagamentoPedido = forma
-      ? " Minha preferência é pagar por " + forma + ". Podem confirmar a data, as vagas e o valor e enviar o link de pagamento?"
-      : " Podem confirmar a data, as vagas, o valor e as formas de pagamento?";
-    const desconto = cuponsCadastrados.get(codigoCupom);
-    const cupomPedido = desconto
-      ? " Cupom " + codigoCupom + " (" + desconto + "% de desconto)."
-      : codigoCupom ? " Cupom para validação: " + codigoCupom + "." : "";
-    const mensagem = pedido + pagamentoPedido + cupomPedido;
-    location.href = "https://wa.me/" + whatsapp + "?text=" + encodeURIComponent(mensagem);
+    const dados = new URLSearchParams({ roteiro: roteiro.value, passageiros: passageiros.value });
+    if (codigoCupom) dados.set("cupom", codigoCupom);
+    location.href = "pagamento.html#" + dados.toString();
   });
+  const quantidadeAnterior = Number(parametrosReserva.get("passageiros"));
+  if (Number.isSafeInteger(quantidadeAnterior) && quantidadeAnterior >= 1 && quantidadeAnterior <= limite) {
+    passageiros.value = String(quantidadeAnterior);
+    seletorQuantidade.value = quantidadeAnterior <= exibidas ? String(quantidadeAnterior) : "outra";
+    quantidadeManual.hidden = seletorQuantidade.value !== "outra";
+  }
+  const cupomAnterior = parametrosReserva.get("cupom");
+  if (cupomAnterior) {
+    cupom.value = cupomAnterior;
+    document.querySelector("#incluir-cupom").click();
+  }
   atualizarResumo();
 }
 
@@ -304,4 +341,85 @@ if (visualizador) {
   visualizador.addEventListener("click", evento => {
     if (evento.target === visualizador) visualizador.close();
   });
+}
+function dadosPagamento(opcao, quantidade, cupom) {
+  if (!opcao || opcao.disabled || !Number.isSafeInteger(quantidade) || quantidade < 1) return null;
+  const { data, vagas, precoCentavos } = opcao.dataset;
+  if (vagas !== undefined && quantidade > Number(vagas)) return null;
+  const desconto = cuponsCadastrados.get(cupom) || 0;
+  const total = precoCentavos === undefined ? null : Math.round(Number(precoCentavos) * quantidade * (100 - desconto) / 100);
+  return { destino: opcao.textContent, data, quantidade, desconto, total, cupom };
+}
+
+const formularioPagamento = document.querySelector("#pagamento-form");
+if (formularioPagamento) {
+  abrirPagamento(formularioPagamento);
+  addEventListener("hashchange", () => location.reload());
+}
+
+async function abrirPagamento(formulario) {
+  const estado = document.querySelector("#pagamento-estado");
+  const parametros = new URLSearchParams(location.hash.slice(1));
+  const slug = parametros.get("roteiro") || "";
+  const pessoas = Number(parametros.get("passageiros"));
+  const codigo = parametros.get("cupom") || "";
+  const cupom = /^[A-Za-z0-9_-]{1,32}$/.test(codigo) ? codigo.toUpperCase() : "";
+  if (!slug || !Number.isSafeInteger(pessoas) || pessoas < 1) {
+    estado.textContent = "Escolha um roteiro e a quantidade de passageiros para continuar.";
+    return;
+  }
+  try {
+    const resposta = await fetch("finalizar-compra.html", { cache: "no-store" });
+    if (!resposta.ok) throw new Error();
+    const html = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    const opcao = [...html.querySelectorAll('select[name="roteiro"] option')].find(item => item.value === slug);
+    const pedido = dadosPagamento(opcao, pessoas, cupom);
+    if (!pedido) {
+      estado.textContent = "Esta reserva está indisponível para a quantidade selecionada. Volte aos roteiros para escolher outra saída.";
+      return;
+    }
+    const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const total = pedido.total === null ? "Sob consulta" : moeda.format(pedido.total / 100);
+    const grupos = pessoas === 1 ? "1 passageiro" : pessoas + " passageiros";
+    document.querySelector("#pagamento-destino").textContent = pedido.destino;
+    document.querySelector("#pagamento-data").textContent = pedido.data || "A confirmar";
+    document.querySelector("#pagamento-passageiros").textContent = grupos;
+    document.querySelector("#pagamento-total").textContent = total;
+    if (cupom) {
+      document.querySelector("#pagamento-cupom").textContent = cupom + (pedido.desconto ? " · " + pedido.desconto + "%" : " · A validar");
+      document.querySelector("#pagamento-cupom-linha").hidden = false;
+    }
+    const voltar = document.querySelector("#pagamento-voltar");
+    voltar.href = "finalizar-compra.html#" + parametros.toString();
+    voltar.textContent = "← Voltar à reserva";
+    formulario.addEventListener("change", evento => {
+      if (evento.target.name === "forma") document.querySelector("#pagamento-forma").textContent = evento.target.value;
+    });
+    formulario.addEventListener("submit", evento => {
+      evento.preventDefault();
+      if (!formulario.reportValidity()) return;
+      const dados = new FormData(formulario);
+      const forma = dados.get("forma");
+      const nome = dados.get("comprador-nome").trim();
+      const emailComprador = dados.get("comprador-email").trim();
+      const telefone = dados.get("comprador-telefone").trim();
+      if (!nome) {
+        formulario.elements.namedItem("comprador-nome").focus();
+        return;
+      }
+      if (!["Pix", "Cartão"].includes(forma)) return;
+      const texto = "Olá! Gostaria de solicitar uma reserva para " + pedido.destino + (pedido.data ? " em " + pedido.data : "") + ", para " + grupos + ", com pagamento por " + forma + "."
+        + (pedido.total === null ? "" : " Total exibido: " + total + ".")
+        + (cupom ? " Cupom: " + cupom + (pedido.desconto ? " (" + pedido.desconto + "% de desconto)." : " para validação.") : "")
+        + " Podem confirmar a disponibilidade e enviar o link de pagamento?"
+        + "\n\nNome: " + nome
+        + "\nE-mail: " + emailComprador
+        + (telefone ? "\nTelefone: " + telefone : "");
+      location.href = "https://wa.me/" + whatsapp + "?text=" + encodeURIComponent(texto);
+    });
+    estado.hidden = true;
+    document.querySelector("#pagamento-conteudo").hidden = false;
+  } catch {
+    estado.textContent = "Não foi possível carregar esta reserva. Volte aos roteiros e tente novamente.";
+  }
 }

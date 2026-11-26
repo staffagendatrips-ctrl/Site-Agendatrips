@@ -1,24 +1,38 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finalizar compra | Agendatrips</title><meta name="description" content="Revise o roteiro e solicite sua reserva com a Agendatrips."><meta name="theme-color" content="#111111"><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="estilo.css?v=galeria-20261126"><script src="app.js?v=galeria-20261126" defer=""></script></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finalizar compra | Agendatrips</title><meta name="description" content="Revise o roteiro e solicite sua reserva com a Agendatrips."><meta name="theme-color" content="#111111"><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="estilo.css?v=agendatrips-pagamento"><script src="app.js?v=agendatrips-pagamento" defer=""></script></head>
 <body><a class="skip" href="#principal">Ir para o conteúdo</a><header class="top"><nav class="wrap nav" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="assets/logo.png" alt="Agenda Trips — Seu melhor roteiro" width="342" height="195"></a><div class="links"><a href="catalogo.html">Roteiros</a><a href="index.html#experiencias">Galeria</a><a href="index.html#sobre">Sobre</a></div><div class="nav-actions"><a class="nav-cta" href="index.html#contato">Contato ↗</a><details class="nav-cart"><summary aria-label="Carrinho"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h2.6l2.2 10.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L22 7.5H6"></path><circle cx="9.5" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg></summary><div class="cart-panel"><strong>Carrinho</strong><p>Seu carrinho está vazio.</p><a href="catalogo.html">Ver roteiros ↗</a></div></details></div></nav></header><main id="principal">
-  <section class="section forest intro"><div class="wrap"><a class="small" href="catalogo.html">← Voltar aos roteiros</a><h1>Finalizar compra</h1><p>Revise o roteiro e solicite sua reserva à equipe da Agendatrips.</p></div></section>
-  <section class="section light"><div class="wrap split">
+  <section class="section dark intro"><div class="wrap"><a class="small" href="catalogo.html">← Voltar aos roteiros</a><h1>Finalizar compra</h1><p>Revise o roteiro e solicite sua reserva à equipe da Agendatrips.</p></div></section>
+  <section class="section light">
+  <div class="wrap" id="reserva-sem-roteiro">
+    <h2 id="reserva-indisponivel-titulo">Escolha um roteiro</h2>
+    <p>Abra a página da viagem e clique em Reservar para continuar.</p>
+    <a class="button" href="catalogo.html">Ver roteiros ↗</a>
+  </div>
+  <div id="reserva-conteudo" hidden><div class="wrap split">
     <form id="reserva-form" aria-describedby="reserva-aviso">
       <h2>Sua reserva</h2>
-      <label>Roteiro<select name="roteiro" required=""><option value="">Selecione um roteiro</option><option value="pedra-do-bau">Pedra do Baú</option><option value="itatiaia" data-data="22/05/2027" data-preco-centavos="46000" data-vagas="15">Itatiaia</option><option value="jaguariaiva">Jaguariaíva</option><option value="senges" data-data="20/01/2027" data-preco-centavos="36000" data-vagas="0">Sengés</option></select></label>
-      <label>Número de passageiros<input name="passageiros" type="number" inputmode="numeric" min="1" step="1" value="1" required=""></label>
-      <label>Forma de pagamento preferida<select name="pagamento"><option value="">Escolher depois</option><option value="pix">Pix</option><option value="cartao">Cartão</option></select></label>
+      <div hidden><select name="roteiro" required=""><option value="">Selecione um roteiro</option><option value="pedra-do-bau">Pedra do Baú</option><option value="itatiaia" data-data="22/05/2027" data-preco-centavos="46000" data-vagas="15">Itatiaia</option><option value="jaguariaiva">Jaguariaíva</option><option value="senges" data-data="20/01/2027" data-preco-centavos="36000" data-vagas="0">Sengés</option></select></div>
+      <div class="reserva-quantidade">
+        <label for="reserva-quantidade-select">Passageiros</label>
+        <select id="reserva-quantidade-select"><option value="1">1 pessoa</option></select>
+        <small id="reserva-preco-unitario"></small>
+      </div>
+      <div id="reserva-quantidade-manual" hidden>
+        <label>Informe a quantidade<input name="passageiros" type="number" inputmode="numeric" min="1" step="1" value="1" required=""></label>
+      </div>
+      <button class="button reserva-continuar" type="submit"><strong id="reserva-total-botao">Valor sob consulta</strong><span aria-hidden="true">·</span><span>Continuar para pagamento ↗</span></button>
+
       <details class="reserva-cupom">
-        <summary>Tenho um cupom de desconto</summary>
+        <summary>Você possui um cupom de desconto?</summary>
         <label>Código do cupom<input name="cupom" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="cupom-status"></label>
         <button class="outline" type="button" id="incluir-cupom">Incluir cupom</button>
         <p class="small" id="cupom-status" role="status">O desconto é calculado sobre o valor confirmado pela equipe.</p>
       </details>
-      <button class="button" type="submit">Solicitar reserva pelo WhatsApp ↗</button>
-      <p class="small" id="reserva-aviso">A equipe confirma a data, as vagas e o valor pelo WhatsApp. Depois da confirmação, ela pode enviar um link do Mercado Pago para pagar por Pix ou cartão.</p>
+
+      <p class="small" id="reserva-aviso">Na próxima etapa, escolha Pix ou cartão e solicite o link de pagamento.</p>
       <p class="small"><a href="politica-de-cancelamento.html">Política de cancelamento</a> · <a href="politica-de-privacidade-e-cookies.html">Privacidade e cookies</a></p>
     </form>
-    <aside class="booking" aria-labelledby="resumo-titulo"><h3 id="resumo-titulo">Resumo do pedido</h3><dl aria-live="polite"><div><dt>Roteiro</dt><dd id="reserva-roteiro">Selecione um roteiro</dd></div><div><dt>Passageiros</dt><dd id="reserva-passageiros">1</dd></div><div><dt>Data</dt><dd id="reserva-data">A confirmar</dd></div><div><dt>Vagas</dt><dd id="reserva-vagas">Sob consulta</dd></div><div><dt>Valor total</dt><dd id="reserva-total">Sob consulta</dd></div><div><dt>Pagamento</dt><dd id="reserva-pagamento">A combinar</dd></div><div id="resumo-cupom" hidden=""><dt>Cupom</dt><dd id="reserva-cupom-codigo"></dd></div></dl><p class="small">O envio abre uma conversa. A vaga será confirmada pela equipe.</p></aside>
-  </div></section>
+    <aside class="booking" aria-labelledby="resumo-titulo"><h3 id="resumo-titulo">Resumo do pedido</h3><dl aria-live="polite"><div><dt>Roteiro</dt><dd id="reserva-roteiro">Selecione um roteiro</dd></div><div><dt>Passageiros</dt><dd id="reserva-passageiros">1</dd></div><div><dt>Data</dt><dd id="reserva-data">A confirmar</dd></div><div><dt>Vagas</dt><dd id="reserva-vagas">Sob consulta</dd></div><div><dt>Valor total</dt><dd id="reserva-total">Sob consulta</dd></div><div id="resumo-cupom" hidden=""><dt>Cupom</dt><dd id="reserva-cupom-codigo"></dd></div></dl><p class="small">O envio abre uma conversa. A vaga será confirmada pela equipe.</p></aside>
+  </div></div></section>
 </main>
 <footer><div class="wrap foot"><a class="brand" href="index.html"><img src="assets/logo.png" alt="Agenda Trips — Seu melhor roteiro" width="342" height="195"></a><span>Agendatrips · São Paulo, SP</span><nav class="foot-links" aria-label="Links institucionais"><a href="politica-de-cancelamento.html">Política de cancelamento</a><a href="politica-de-privacidade-e-cookies.html">Privacidade e cookies</a><a href="creditos.html">Créditos das fotos</a></nav></div></footer><a class="float" data-contact="" hidden="" aria-label="Fale com a Agendatrips no WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" width="27" height="27" fill="none"><path d="M20.7 11.8a8.7 8.7 0 0 1-13 7.6L3.2 21l1.5-4.5a8.7 8.7 0 1 1 16-4.7Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"></path><path fill="currentColor" d="M9 7.3c-.3-.5-.8-.5-1.1-.2-.5.4-.8 1-.8 1.6 0 1.4 1.1 3.1 2.6 4.6 1.5 1.5 3.2 2.5 4.6 2.5.7 0 1.2-.3 1.7-.8.3-.4.3-.9-.2-1.1l-1.7-.9c-.3-.2-.6-.1-.8.2l-.6.7a7.4 7.4 0 0 1-3.5-3.5l.7-.6c.3-.2.4-.5.2-.8L9 7.3Z"></path></svg></a></body></html>

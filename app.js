@@ -141,6 +141,7 @@ if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   video.src = "assets/anoitecer.mp4";
 }
 const cuponsCadastrados = new Map([["UBUNTU10", 10]]);
+const formasDePagamento = new Set(["Pix", "Cartão"]);
 const reserva = document.querySelector("#reserva-form");
 if (reserva) {
   addEventListener("hashchange", () => location.reload());
@@ -165,6 +166,9 @@ function iniciarReserva(reserva) {
   document.querySelector("#reserva-sem-roteiro").hidden = true;
   document.querySelector("#reserva-conteudo").hidden = false;
   const passageiros = reserva.elements.namedItem("passageiros");
+  const preferencia = reserva.elements.namedItem("pagamento");
+  const opcaoAnterior = parametrosReserva.get("forma");
+  if (formasDePagamento.has(opcaoAnterior)) preferencia.value = opcaoAnterior;
   const seletorQuantidade = document.querySelector("#reserva-quantidade-select");
   const quantidadeManual = document.querySelector("#reserva-quantidade-manual");
   const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -245,6 +249,7 @@ function iniciarReserva(reserva) {
     if (!reserva.reportValidity() || roteiro.selectedOptions[0]?.disabled) return;
     const dados = new URLSearchParams({ roteiro: roteiro.value, passageiros: passageiros.value });
     if (codigoCupom) dados.set("cupom", codigoCupom);
+    if (formasDePagamento.has(preferencia.value)) dados.set("forma", preferencia.value);
     location.href = "pagamento.html#" + dados.toString();
   });
   const quantidadeAnterior = Number(parametrosReserva.get("passageiros"));
@@ -390,10 +395,22 @@ async function abrirPagamento(formulario) {
       document.querySelector("#pagamento-cupom-linha").hidden = false;
     }
     const voltar = document.querySelector("#pagamento-voltar");
-    voltar.href = "finalizar-compra.html#" + parametros.toString();
     voltar.textContent = "← Voltar à reserva";
+    function selecionarForma(forma) {
+      document.querySelector("#pagamento-forma").textContent = forma || "A escolher";
+      if (forma) parametros.set("forma", forma);
+      else parametros.delete("forma");
+      voltar.href = "finalizar-compra.html#" + parametros.toString();
+    }
+
+    const preferida = parametros.get("forma");
+    if (formasDePagamento.has(preferida)) {
+      const radio = [...formulario.querySelectorAll('input[name="forma"]')].find(item => item.value === preferida);
+      if (radio) radio.checked = true;
+    }
+    selecionarForma(formasDePagamento.has(preferida) ? preferida : "");
     formulario.addEventListener("change", evento => {
-      if (evento.target.name === "forma") document.querySelector("#pagamento-forma").textContent = evento.target.value;
+      if (evento.target.name === "forma" && formasDePagamento.has(evento.target.value)) selecionarForma(evento.target.value);
     });
     formulario.addEventListener("submit", evento => {
       evento.preventDefault();
@@ -407,7 +424,7 @@ async function abrirPagamento(formulario) {
         formulario.elements.namedItem("comprador-nome").focus();
         return;
       }
-      if (!["Pix", "Cartão"].includes(forma)) return;
+      if (!formasDePagamento.has(forma)) return;
       const texto = "Olá! Gostaria de solicitar uma reserva para " + pedido.destino + (pedido.data ? " em " + pedido.data : "") + ", para " + grupos + ", com pagamento por " + forma + "."
         + (pedido.total === null ? "" : " Total exibido: " + total + ".")
         + (cupom ? " Cupom: " + cupom + (pedido.desconto ? " (" + pedido.desconto + "% de desconto)." : " para validação.") : "")

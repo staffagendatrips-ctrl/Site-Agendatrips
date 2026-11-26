@@ -35,7 +35,7 @@ if (filtros) {
     const selecionados = [...new FormData(filtros)].filter(([, valor]) => valor);
     let total = 0;
     roteiros.forEach(roteiro => {
-      const aparece = selecionados.every(([chave, valor]) => roteiro.dataset[chave] === valor);
+      const aparece = !roteiro.hasAttribute("data-viagem-passiva") && selecionados.every(([chave, valor]) => roteiro.dataset[chave] === valor);
       roteiro.hidden = !aparece;
       total += Number(aparece);
     });
@@ -178,7 +178,10 @@ if (reserva) {
   });
 
   const selecionado = new URLSearchParams(location.hash.slice(1)).get("roteiro");
-  if ([...roteiro.options].some(opcao => opcao.value === selecionado)) roteiro.value = selecionado;
+  const opcaoSelecionada = [...roteiro.options].find(opcao => opcao.value === selecionado);
+  if (opcaoSelecionada?.disabled) {
+    document.querySelector("#reserva-aviso").textContent = "O roteiro escolhido está indisponível. Selecione outra viagem para continuar.";
+  } else if (opcaoSelecionada) roteiro.value = selecionado;
 
   function atualizarResumo() {
     const opcao = roteiro.selectedOptions[0];
@@ -201,7 +204,7 @@ if (reserva) {
   reserva.addEventListener("change", atualizarResumo);
   reserva.addEventListener("submit", evento => {
     evento.preventDefault();
-    if (!reserva.reportValidity()) return;
+    if (!reserva.reportValidity() || roteiro.selectedOptions[0]?.disabled) return;
     const destino = roteiro.selectedOptions[0].textContent;
     const quantidade = Number(passageiros.value);
     const grupo = quantidade === 1 ? "1 passageiro" : quantidade + " passageiros";
@@ -234,7 +237,7 @@ if (carrossel) {
   }
 
   function moverCarrossel(direcao) {
-    const [primeiro, segundo] = carrossel.children;
+    const [primeiro, segundo] = [...carrossel.children].filter(card => !card.hidden);
     if (!segundo) return;
     const passo = segundo.getBoundingClientRect().left - primeiro.getBoundingClientRect().left;
     const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -246,4 +249,59 @@ if (carrossel) {
   carrossel.addEventListener("scroll", atualizarSetas, { passive: true });
   addEventListener("resize", atualizarSetas);
   atualizarSetas();
+}
+const visualizador = document.querySelector("#foto-ampliada");
+if (visualizador) {
+  const fotoAmpliada = visualizador.querySelector("img");
+  const original = visualizador.querySelector("#foto-original");
+  const anterior = visualizador.querySelector(".foto-anterior");
+  const proxima = visualizador.querySelector(".foto-proxima");
+  const fechar = visualizador.querySelector(".foto-ampliada-acoes button");
+  const miniaturas = [...document.querySelectorAll("#experiencias .gallery figure:not([hidden]) img[src]")];
+  let indiceAtual = 0;
+
+  function urlOriginal(src) {
+    return src.includes("/commons/thumb/") ? src.replace("/commons/thumb/", "/commons/").replace(/\/[^/]+$/, "") : src;
+  }
+
+  function mostrarFoto(indice) {
+    const miniatura = miniaturas[indice];
+    if (!miniatura) return;
+    indiceAtual = indice;
+    original.href = urlOriginal(miniatura.src);
+    fotoAmpliada.src = miniatura.currentSrc || miniatura.src;
+    fotoAmpliada.alt = miniatura.alt;
+    anterior.disabled = indice === 0;
+    proxima.disabled = indice === miniaturas.length - 1;
+    if (document.activeElement === anterior && anterior.disabled) proxima.focus();
+    if (document.activeElement === proxima && proxima.disabled) anterior.focus();
+  }
+
+  miniaturas.forEach((miniatura, indice) => {
+    const link = document.createElement("a");
+    link.href = urlOriginal(miniatura.src);
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("aria-label", "Ampliar foto: " + miniatura.alt);
+    miniatura.before(link);
+    link.append(miniatura);
+    link.addEventListener("click", evento => {
+      if (evento.ctrlKey || evento.metaKey || evento.shiftKey || typeof visualizador.showModal !== "function") return;
+      evento.preventDefault();
+      mostrarFoto(indice);
+      visualizador.showModal();
+    });
+  });
+
+  anterior.addEventListener("click", () => mostrarFoto(indiceAtual - 1));
+  proxima.addEventListener("click", () => mostrarFoto(indiceAtual + 1));
+  visualizador.addEventListener("keydown", evento => {
+    if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
+    evento.preventDefault();
+    mostrarFoto(indiceAtual + (evento.key === "ArrowLeft" ? -1 : 1));
+  });
+  fechar.addEventListener("click", () => visualizador.close());
+  visualizador.addEventListener("click", evento => {
+    if (evento.target === visualizador) visualizador.close();
+  });
 }

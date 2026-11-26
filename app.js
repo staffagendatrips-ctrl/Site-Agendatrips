@@ -80,11 +80,19 @@ document.querySelectorAll('img[src*="/commons/thumb/"]').forEach(img => {
   img.addEventListener("error", recuperarImagem);
   if (img.complete && !img.naturalWidth) recuperarImagem();
 });
-if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (abertura) {
   const plano = abertura.querySelector(".hero-img");
+  const mobilePlayback = matchMedia("(max-width: 760px)").matches;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion) {
   const video = document.createElement("video");
   video.muted = true;
+  video.defaultMuted = true;
+  video.setAttribute("muted", "");
   video.playsInline = true;
+  video.setAttribute("playsinline", "");
+  video.autoplay = mobilePlayback;
+  video.loop = mobilePlayback;
   video.preload = "auto";
   video.setAttribute("aria-hidden", "true");
   plano.append(video);
@@ -98,14 +106,20 @@ if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   controle.textContent = "Pausar vídeo";
   abertura.querySelector(".hero-btm").prepend(controle);
   controle.addEventListener("click", () => {
-    if (video.paused) video.play().catch(() => {});
+    if (video.paused) video.play().catch(() => { controle.hidden = false; });
     else video.pause();
   });
-  video.addEventListener("play", () => { controle.textContent = "Pausar vídeo"; });
+  video.addEventListener("play", () => {
+    controle.textContent = "Pausar vídeo";
+    if (mobilePlayback) {
+      plano.classList.add("video-pronto");
+      controle.hidden = false;
+    }
+  });
   video.addEventListener("pause", () => { controle.textContent = "Reproduzir vídeo"; });
 
   function sincronizarVideo() {
-    if ((!anoitecer && acampamento) || !Number.isFinite(video.duration) || video.seeking) return;
+    if (mobilePlayback || (!anoitecer && acampamento) || !Number.isFinite(video.duration) || video.seeking) return;
     const distancia = Math.max(1, abertura.offsetHeight - abertura.firstElementChild.offsetHeight);
     const progresso = Math.min(1, Math.max(0, -abertura.getBoundingClientRect().top / distancia));
     const tempo = progresso * Math.max(0, video.duration - 0.05);
@@ -113,12 +127,12 @@ if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   }
 
   video.addEventListener("loadeddata", () => {
-    plano.classList.add("video-pronto");
-    if (!anoitecer && acampamento) {
-      controle.hidden = false;
-      video.play().catch(() => { controle.textContent = "Reproduzir vídeo"; });
+    if (mobilePlayback) {
+      video.play().catch(() => { controle.textContent = "Reproduzir vídeo"; controle.hidden = false; });
+    } else {
+      plano.classList.add("video-pronto");
+      sincronizarVideo();
     }
-    sincronizarVideo();
   });
   video.addEventListener("seeked", sincronizarVideo);
   video.addEventListener("error", () => {
@@ -126,19 +140,20 @@ if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     controle.hidden = true;
     if (anoitecer) {
       anoitecer = false;
-      video.loop = true;
+      video.loop = mobilePlayback;
       video.src = "assets/acampamento.mp4";
       return;
     }
     if (acampamento) {
       acampamento = false;
-      video.loop = false;
+      video.loop = mobilePlayback;
       video.src = "assets/trekking.mp4";
     }
   });
   addEventListener("scroll", sincronizarVideo, { passive: true });
   addEventListener("resize", sincronizarVideo);
   video.src = "assets/anoitecer.mp4";
+  }
 }
 const cuponsCadastrados = new Map([["UBUNTU10", 10]]);
 const formasDePagamento = new Set(["Pix", "Cartão"]);

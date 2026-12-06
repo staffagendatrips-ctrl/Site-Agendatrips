@@ -1,7 +1,6 @@
 "use strict";
 
 const whatsapp = "5511964134687";
-const email = "agendatrips@gmail.com";
 const mensagemPadrao = "Olá! Conheci a Agendatrips pelo site e gostaria de saber mais sobre as próximas aventuras e como reservar minha vaga.";
 
 if (/^[1-9][0-9]{10,14}$/.test(whatsapp)) {
@@ -19,12 +18,39 @@ if (/^[1-9][0-9]{10,14}$/.test(whatsapp)) {
 }
 
 const contato = document.querySelector("#contato-form");
-contato?.addEventListener("submit", event => {
-  event.preventDefault();
-  const campos = new FormData(contato);
-  const corpo = ["Nome: " + campos.get("nome"), "E-mail: " + campos.get("email"), "", campos.get("mensagem")].join("\r\n");
-  location.href = "mailto:" + email + "?subject=" + encodeURIComponent("Contato pelo site Agendatrips") + "&body=" + encodeURIComponent(corpo);
-});
+if (contato) {
+  const botao = contato.querySelector("button[type=submit]");
+  const status = contato.querySelector("[role=status]");
+
+  contato.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (botao.disabled) return;
+    if (location.protocol === "file:") {
+      status.textContent = "O envio precisa da versão do site em um servidor PHP.";
+      return;
+    }
+
+    botao.disabled = true;
+    botao.textContent = "Enviando…";
+    status.textContent = "";
+
+    try {
+      const resposta = await fetch(contato.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(contato)
+      });
+      const dados = await resposta.json();
+      if (resposta.ok) contato.reset();
+      status.textContent = dados.mensagem || "Não foi possível enviar agora. Tente novamente.";
+    } catch {
+      status.textContent = "Não foi possível enviar agora. Tente novamente.";
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Enviar";
+    }
+  });
+}
 
 const filtros = document.querySelector("#filtros");
 if (filtros) {

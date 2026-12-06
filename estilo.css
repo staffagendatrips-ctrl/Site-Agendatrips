@@ -25,12 +25,13 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
 @media(max-width:560px){.foot-links{display:grid;gap:6px}.policy{grid-template-columns:1fr}.policy-index{position:static}}
 .nav-actions{display:flex;align-items:center;gap:8px}
 .nav-cart{position:relative;padding:0;border:0}
-.nav-cart summary{display:grid;place-items:center;width:39px;height:39px;border:1px solid #1116;border-radius:50%;list-style:none}
+.nav-cart summary,.nav-instagram{display:grid;place-items:center;width:39px;height:39px;border:1px solid #1116;border-radius:50%;list-style:none}
 .nav-cart summary::-webkit-details-marker{display:none}
-.nav-cart summary:hover,.nav-cart[open] summary{background:var(--ink);color:var(--yellow)}
+.nav-cart summary:hover,.nav-cart[open] summary,.nav-instagram:hover{background:var(--ink);color:var(--yellow)}
 .cart-panel{position:absolute;z-index:4;top:calc(100% + 10px);right:0;width:min(240px,calc(100vw - 34px));padding:16px;background:var(--paper);color:var(--ink);border:1px solid #1113;border-radius:10px;box-shadow:0 8px 22px #0002;font-size:.87rem}
 .cart-panel p{margin:6px 0 12px}.cart-panel a{text-decoration:underline;font-weight:800}
-@media(max-width:560px){.nav-actions{gap:5px}.nav-cart summary{width:34px;height:34px}.nav-cart svg{width:18px;height:18px}.nav-cta{white-space:nowrap}}
+@media(max-width:560px){.nav-actions{gap:5px}.nav-cart summary,.nav-instagram{width:34px;height:34px}.nav-cart svg,.nav-instagram svg{width:18px;height:18px}.nav-cta{white-space:nowrap}}
+@media(max-width:360px){.nav{flex-wrap:wrap;padding-block:8px}.nav .links{order:1;flex-basis:100%;justify-content:center}}
 #reserva-form select{min-height:44px}#reserva-form h2{font-size:clamp(1.8rem,3.5vw,3rem)}#reserva-form .small{margin-bottom:0}
 .reserva-cupom{width:100%;padding:0 0 10px}.reserva-cupom label,.reserva-cupom button,.reserva-cupom p{margin-top:10px}.booking dl div[hidden]{display:none}
 .carousel-actions,.carousel-arrows{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -61,6 +62,12 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
 @media(max-width:390px){.roteiro-galeria{grid-template-columns:1fr}}
 .tipo-viagem{display:inline-block;align-self:flex-start;width:fit-content;margin:0 0 12px;padding:5px 11px;border-radius:20px;background:var(--yellow);color:var(--ink);font-size:.78rem;font-weight:800}
 .destination-copy .tipo-viagem{margin:0}
+.selo-trilha{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid currentColor;border-radius:999px;font-size:.78rem;font-weight:800;line-height:1.25;white-space:nowrap}
+.selo-trilha--leve{background:#e4f4e8;color:#215e37}
+.selo-trilha--moderada{background:#fff0cb;color:#745000}
+.selo-trilha--alta{background:#fde5e3;color:#912c2c}
+.selo-trilha--a-confirmar{background:#eceeea;color:#444b47}
+.card-body .selo-trilha{margin:0 6px 12px 0;align-self:flex-start}
 .roteiro-etapas{margin:0;padding-left:1.65rem}
 .roteiro-etapas li{padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid #1114}
 .roteiro-etapas li:last-child{margin:0;border-bottom:0}.roteiro-etapas li::marker{font-weight:800}
@@ -119,3 +126,6 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
 .pagamento-subtitulo{margin:10px 0 0;font-size:clamp(1.15rem,2.5vw,1.5rem)}
 #pagamento-form label .small{display:inline;font-weight:500}
 @media(max-width:560px){.pagamento-dados{grid-template-columns:1fr}}
+
+.catalogo-intro{background:#000;color:var(--paper)}
+.catalogo-intro h1{color:var(--yellow)}

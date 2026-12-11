@@ -47,27 +47,6 @@ if (filtros) {
   atualizar();
 }
 
-const abertura = document.querySelector(".cine");
-if (abertura && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  let framePendente = false;
-
-  function atualizarAbertura() {
-    const distancia = Math.max(1, abertura.offsetHeight - abertura.firstElementChild.offsetHeight);
-    const progresso = Math.min(1, Math.max(0, -abertura.getBoundingClientRect().top / distancia));
-    abertura.style.setProperty("--zoom", 1.02 + progresso * 0.24);
-    framePendente = false;
-  }
-
-  addEventListener("scroll", () => {
-    if (!framePendente) {
-      framePendente = true;
-      requestAnimationFrame(atualizarAbertura);
-    }
-  }, { passive: true });
-  addEventListener("resize", atualizarAbertura);
-  atualizarAbertura();
-}
-
 document.querySelectorAll('img[src*="/commons/thumb/"]').forEach(img => {
   function recuperarImagem() {
     const miniatura = img.getAttribute("src");
@@ -80,81 +59,6 @@ document.querySelectorAll('img[src*="/commons/thumb/"]').forEach(img => {
   img.addEventListener("error", recuperarImagem);
   if (img.complete && !img.naturalWidth) recuperarImagem();
 });
-if (abertura) {
-  const plano = abertura.querySelector(".hero-img");
-  const mobilePlayback = matchMedia("(max-width: 760px)").matches;
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reducedMotion) {
-  const video = document.createElement("video");
-  video.muted = true;
-  video.defaultMuted = true;
-  video.setAttribute("muted", "");
-  video.playsInline = true;
-  video.setAttribute("playsinline", "");
-  video.autoplay = mobilePlayback;
-  video.loop = mobilePlayback;
-  video.preload = "auto";
-  video.setAttribute("aria-hidden", "true");
-  plano.append(video);
-
-  let acampamento = true;
-  let anoitecer = true;
-  const controle = document.createElement("button");
-  controle.className = "video-control";
-  controle.type = "button";
-  controle.hidden = true;
-  controle.textContent = "Pausar vídeo";
-  abertura.querySelector(".hero-btm").prepend(controle);
-  controle.addEventListener("click", () => {
-    if (video.paused) video.play().catch(() => { controle.hidden = false; });
-    else video.pause();
-  });
-  video.addEventListener("play", () => {
-    controle.textContent = "Pausar vídeo";
-    if (mobilePlayback) {
-      plano.classList.add("video-pronto");
-      controle.hidden = false;
-    }
-  });
-  video.addEventListener("pause", () => { controle.textContent = "Reproduzir vídeo"; });
-
-  function sincronizarVideo() {
-    if (mobilePlayback || (!anoitecer && acampamento) || !Number.isFinite(video.duration) || video.seeking) return;
-    const distancia = Math.max(1, abertura.offsetHeight - abertura.firstElementChild.offsetHeight);
-    const progresso = Math.min(1, Math.max(0, -abertura.getBoundingClientRect().top / distancia));
-    const tempo = progresso * Math.max(0, video.duration - 0.05);
-    if (Math.abs(video.currentTime - tempo) >= 0.035) video.currentTime = tempo;
-  }
-
-  video.addEventListener("loadeddata", () => {
-    if (mobilePlayback) {
-      video.play().catch(() => { controle.textContent = "Reproduzir vídeo"; controle.hidden = false; });
-    } else {
-      plano.classList.add("video-pronto");
-      sincronizarVideo();
-    }
-  });
-  video.addEventListener("seeked", sincronizarVideo);
-  video.addEventListener("error", () => {
-    plano.classList.remove("video-pronto");
-    controle.hidden = true;
-    if (anoitecer) {
-      anoitecer = false;
-      video.loop = mobilePlayback;
-      video.src = "assets/acampamento.mp4";
-      return;
-    }
-    if (acampamento) {
-      acampamento = false;
-      video.loop = mobilePlayback;
-      video.src = "assets/trekking.mp4";
-    }
-  });
-  addEventListener("scroll", sincronizarVideo, { passive: true });
-  addEventListener("resize", sincronizarVideo);
-  video.src = "assets/anoitecer.mp4";
-  }
-}
 const cuponsCadastrados = new Map([["UBUNTU10", 10]]);
 const formasDePagamento = new Set(["Pix", "Cartão"]);
 const reserva = document.querySelector("#reserva-form");

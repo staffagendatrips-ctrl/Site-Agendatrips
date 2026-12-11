@@ -126,14 +126,6 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
 .catalogo-intro{background:#000;color:var(--paper)}
 .catalogo-intro h1{color:var(--yellow)}
 
-.cine-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  visibility: hidden;
-}
-.cine-canvas.pronto { visibility: visible; }
 .cine .hero-img picture { display: block; height: 100%; }
 .cine .hero::after {
   background: linear-gradient(90deg, #07120edb, #07120e91 47%, transparent 85%),
@@ -150,9 +142,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
   width: 100%;
   height: 100%;
   object-fit: cover;
-  visibility: hidden;
 }
-.cine-video.pronto { visibility: visible; }
 .cine .hero-titles {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -172,3 +162,33 @@ label{display:grid;gap:6px;font-weight:800;font-size:.85rem}input,textarea,selec
 @media (prefers-reduced-motion: reduce) {
   .cine { height: auto; }
 }
+
+.cine .hero-img {
+  background: center / cover no-repeat url("assets/hero-scroll-desktop-poster-v2.jpg"),
+              center / cover no-repeat url("assets/hero-scroll-desktop-poster.jpg");
+}
+.cine-video {
+  opacity: 0;
+  pointer-events: none;
+}
+.cine-video.pronto { opacity: 1; }
+
+@media (max-width: 768px) {
+  .cine .hero-img {
+    background-image: url("assets/hero-scroll-mobile-poster-v2.jpg"),
+                      url("assets/hero-scroll-mobile-poster.jpg");
+  }
+  .home .top {
+    position: absolute;
+    inset: 0 0 auto;
+    background: transparent;
+    color: #fff;
+    text-shadow: 0 1px 6px #000;
+  }
+  .home .top .nav-cta,
+  .home .top .nav-cart summary,
+  .home .top .nav-instagram,
+  .home .top .nav-tiktok { border-color: #fffa; }
+  .home .top .cart-panel { text-shadow: none; }
+}
+

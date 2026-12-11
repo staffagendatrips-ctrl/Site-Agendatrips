@@ -1,30 +1,19 @@
 (() => {
   const abertura = document.querySelector(".cine");
-  const canvas = abertura?.querySelector(".cine-canvas");
-  const reduzir = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!canvas || reduzir.matches) return;
+  if (!abertura || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const contexto = canvas.getContext("2d", { alpha: false });
-
-  const { total, desktop, mobile } = window.SITE.frames;
-  const telaPequena = matchMedia(abertura.querySelector("picture source").media);
   const hero = abertura.querySelector(".hero");
   const video = abertura.querySelector(".cine-video");
-  const titulo = abertura.querySelector(".hero-titles");
-  const frases = [...titulo.children];
-  const quadrosProntos = new Map();
-  const solicitados = new Set();
-  const ordem = [...new Set([1, total, ...[8, 4, 2, 1].flatMap(passo =>
-    Array.from({ length: Math.ceil(total / passo) }, (_, i) => i * passo + 1)
-  )])];
+  const frases = [...hero.querySelector(".hero-titles").children];
+  const telaPequena = matchMedia(hero.querySelector("picture source").media);
   let animacao = null;
-  let desenhado = 0;
-  let fila = 0;
-  let conjunto = 0;
   let progresso = 0;
   let instanteAnterior;
-  let usandoQuadros = false;
+  let espera;
+  let fonte = 0;
+  let destravando = false;
   let destravado = false;
+  let quadroSolicitado = false;
 
   const limitar = valor => Math.min(1, Math.max(0, valor));
 
@@ -37,34 +26,21 @@
     if (animacao === null) animacao = requestAnimationFrame(atualizar);
   }
 
-  function carregar(numero) {
-    if (solicitados.has(numero)) return Promise.resolve();
-    solicitados.add(numero);
-    const imagem = new Image();
-    const atual = conjunto;
-    const caminho = telaPequena.matches ? mobile : desktop;
-    return new Promise(resolve => {
-      imagem.onload = () => {
-        if (atual === conjunto) {
-          quadrosProntos.set(numero, imagem);
-          agendar();
-        }
-        resolve();
-      };
-      imagem.onerror = resolve;
-      imagem.src = caminho.replace("{n}", String(numero).padStart(4, "0"));
-    });
+  function mostrarPoster() {
+    clearTimeout(espera);
+    espera = undefined;
+    video.classList.remove("pronto");
   }
 
   function atualizar(instante) {
     animacao = null;
     const area = abertura.getBoundingClientRect();
     const curso = Math.max(1, area.bottom + scrollY - hero.offsetHeight);
-    const destino = limitar(scrollY / curso);
+    const alvo = limitar(scrollY / curso);
     const intervalo = instanteAnterior === undefined ? 16 : instante - instanteAnterior;
-    progresso += (destino - progresso) * (1 - Math.exp(-intervalo / 75));
-    if (Math.abs(destino - progresso) < 0.0001) {
-      progresso = destino;
+    progresso += (alvo - progresso) * (1 - Math.exp(-intervalo / 75));
+    if (Math.abs(alvo - progresso) < 0.0001) {
+      progresso = alvo;
       instanteAnterior = undefined;
     } else {
       instanteAnterior = instante;
@@ -77,96 +53,71 @@
     frases[1].style.opacity = anoitecer - noite;
     frases[2].style.opacity = noite;
 
-    if (!video.seeking && video.readyState >= 1 && Number.isFinite(video.duration)) {
-      const tempo = progresso * Math.max(0, video.duration - 0.001);
-      if (Math.abs(video.currentTime - tempo) > 0.0005) video.currentTime = tempo;
+    if (video.error || video.seeking || video.readyState < 1 ||
+        !Number.isFinite(video.duration)) return;
+
+    const tempo = progresso * Math.max(0, video.duration - 0.05);
+    if (Math.abs(video.currentTime - tempo) > 0.001) {
+      clearTimeout(espera);
+      espera = setTimeout(mostrarPoster, 1200);
+      quadroSolicitado = true;
+      video.currentTime = tempo;
     }
-    if (usandoQuadros) desenharQuadro();
-  }
-
-  function desenharQuadro() {
-    const alvo = 1 + Math.round(progresso * (total - 1));
-    carregar(alvo);
-
-    let proximo = 0;
-    for (const numero of quadrosProntos.keys()) {
-      if (!proximo || Math.abs(numero - alvo) < Math.abs(proximo - alvo)) proximo = numero;
-    }
-    if (!proximo || proximo === desenhado) return;
-
-    const imagem = quadrosProntos.get(proximo);
-    const escala = Math.max(canvas.width / imagem.width, canvas.height / imagem.height);
-    const largura = imagem.width * escala;
-    const altura = imagem.height * escala;
-    contexto.drawImage(imagem, (canvas.width - largura) / 2, (canvas.height - altura) / 2, largura, altura);
-    desenhado = proximo;
-    canvas.classList.add("pronto");
-  }
-
-  function redimensionar() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(canvas.clientWidth * dpr);
-    canvas.height = Math.round(canvas.clientHeight * dpr);
-    desenhado = 0;
-    agendar();
-  }
-
-  async function preencher(atual) {
-    while (atual === conjunto && fila < ordem.length) {
-      await carregar(ordem[fila++]);
-    }
-  }
-
-  function carregarConjunto() {
-    if (!contexto || usandoQuadros) return;
-    usandoQuadros = true;
-    video.classList.remove("pronto");
-    conjunto++;
-    fila = 0;
-    desenhado = 0;
-    quadrosProntos.clear();
-    solicitados.clear();
-    for (let i = 0; i < 4; i++) preencher(conjunto);
-    agendar();
   }
 
   function carregarVideo() {
-    usandoQuadros = false;
+    fonte++;
+    quadroSolicitado = false;
+    destravando = false;
     destravado = false;
-    conjunto++;
-    canvas.classList.remove("pronto");
-    video.classList.remove("pronto");
+    mostrarPoster();
     const formato = telaPequena.matches ? "mobile" : "desktop";
-    video.poster = `assets/hero-scroll-${formato}-poster.jpg`;
-    video.src = `assets/hero-scroll-${formato}.mp4`;
+    video.muted = true;
+    video.poster = `assets/hero-scroll-${formato}-poster-v2.jpg`;
+    video.src = `assets/hero-scroll-${formato}-v2.mp4`;
+    agendar();
   }
 
   function destravarVideo() {
-    if (destravado || usandoQuadros) return;
-    destravado = true;
-    const atual = conjunto;
+    if (destravando || destravado || video.error) return;
+    const atual = fonte;
+    destravando = true;
     video.play().then(() => {
-      if (atual !== conjunto) return;
+      if (fonte !== atual) return;
       video.pause();
-      agendar();
+      destravado = true;
     }).catch(() => {
-      if (atual === conjunto) destravado = false;
+      // Um próximo toque pode ser aceito se o navegador bloqueou a rolagem.
+    }).finally(() => {
+      if (fonte !== atual) return;
+      destravando = false;
+      agendar();
     });
   }
 
-  video.addEventListener("error", carregarConjunto);
+  video.addEventListener("error", mostrarPoster);
   video.addEventListener("loadedmetadata", agendar);
-  video.addEventListener("seeked", agendar);
-  video.addEventListener("loadeddata", () => {
-    video.classList.add("pronto");
+  function mostrarQuadro() {
+    if (quadroSolicitado && !video.seeking && video.readyState >= 2 && !video.error) {
+      clearTimeout(espera);
+      espera = undefined;
+      video.classList.add("pronto");
+    }
     agendar();
-  });
-  addEventListener("touchstart", destravarVideo, { passive: true });
+  }
+
+  video.addEventListener("loadeddata", mostrarQuadro);
+  video.addEventListener("seeked", mostrarQuadro);
+
   addEventListener("touchend", destravarVideo, { passive: true });
   addEventListener("click", destravarVideo);
+  addEventListener("scroll", () => {
+    if (telaPequena.matches) destravarVideo();
+    agendar();
+  }, { passive: true, once: true });
   addEventListener("scroll", agendar, { passive: true });
-  addEventListener("resize", redimensionar);
+  addEventListener("resize", agendar);
   telaPequena.addEventListener("change", carregarVideo);
-  redimensionar();
   carregarVideo();
 })();
+

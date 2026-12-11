@@ -8,7 +8,7 @@
   if (!contexto) return;
 
   const { total, desktop, mobile } = window.SITE.frames;
-  const telaPequena = matchMedia("(max-width: 760px) and (orientation: portrait)");
+  const telaPequena = matchMedia(abertura.querySelector("picture source").media);
   const quadrosProntos = new Map();
   const solicitados = new Set();
   const ordem = [...new Set([1, total, ...[8, 4, 2, 1].flatMap(passo =>

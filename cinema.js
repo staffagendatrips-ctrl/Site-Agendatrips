@@ -35,7 +35,10 @@
   function atualizar(instante) {
     animacao = null;
     const area = abertura.getBoundingClientRect();
-    const curso = Math.max(1, area.bottom + scrollY - hero.offsetHeight);
+    const fimFixo = area.bottom + scrollY - hero.offsetHeight;
+    // No celular, deixe o último quadro assentar antes de liberar o sticky.
+    const margemFinal = telaPequena.matches ? hero.offsetHeight * 0.14 : 0;
+    const curso = Math.max(1, fimFixo - margemFinal);
     const alvo = limitar(scrollY / curso);
     const intervalo = instanteAnterior === undefined ? 16 : instante - instanteAnterior;
     progresso += (alvo - progresso) * (1 - Math.exp(-intervalo / 75));
